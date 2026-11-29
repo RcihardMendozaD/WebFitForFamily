@@ -1,0 +1,23 @@
+{
+  "name": "fitplan",
+  "private": true,
+  "version": "0.1.0",
+  "description": "FitPlan: app personal de entrenamiento y nutrición (monorepo)",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "db:up": "docker compose up -d db",
+    "db:down": "docker compose down",
+    "db:migrate": "pnpm --filter @fitplan/api db:migrate",
+    "db:seed": "pnpm --filter @fitplan/api db:seed",
+    "db:reset": "pnpm --filter @fitplan/api db:reset",
+    "dev:api": "pnpm --filter @fitplan/api dev",
+    "dev:mobile": "pnpm --filter @fitplan/mobile start",
+    "dev:web": "pnpm --filter @fitplan/mobile web",
+    "build:api": "pnpm --filter @fitplan/api build",
+    "test": "pnpm --filter @fitplan/api test",
+    "typecheck": "pnpm -r typecheck"
+  }
+}

@@ -1,0 +1,25 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: fitplan-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-fitplan}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-fitplan}
+      POSTGRES_DB: ${POSTGRES_DB:-fitplan}
+      TZ: America/Lima
+      PGTZ: America/Lima
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - fitplan_pgdata:/var/lib/postgresql/data
+      # Crea también la base "fitplan_test" para los tests de la API
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  fitplan_pgdata:

@@ -1,0 +1,10 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+# pnpm 10 bloquea los scripts de instalación por defecto.
+# Solo permitimos los paquetes que realmente necesitan compilar algo.
+onlyBuiltDependencies:
+  - "@prisma/engines"
+  - prisma
+  - esbuild
