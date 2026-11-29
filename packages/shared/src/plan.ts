@@ -6,7 +6,7 @@ export const DAY_TYPES = ['WEIGHTS', 'REST', 'REFEED'] as const;
 export type DayType = (typeof DAY_TYPES)[number]; // 'WEIGHTS' | 'REST' | 'REFEED'
 
 /** Tipo de bloque dentro de un día de entrenamiento. */
-export const BLOCK_TYPES = ['WALK', 'WEIGHTS', 'HIIT'] as const;
+export const BLOCK_TYPES = ['WALK', 'WEIGHTS', 'HIIT', 'WARMUP', 'CARDIO', 'MOBILITY'] as const;
 export type BlockType = (typeof BLOCK_TYPES)[number];
 
 /** Días de la semana (ISO: 1 = lunes ... 7 = domingo). */

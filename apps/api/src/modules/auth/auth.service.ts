@@ -31,6 +31,7 @@ export function toPublicUser(user: User): PublicUser {
     email: user.email,
     name: user.name,
     timezone: user.timezone,
+    avatarColor: user.avatarColor,
     createdAt: user.createdAt.toISOString(),
   };
 }
@@ -72,6 +73,19 @@ export const authService = {
     if (!user || !passwordOk) {
       // Mismo mensaje en ambos casos: no revelamos si el correo existe.
       throw unauthorized('Correo o contraseña incorrectos');
+    }
+    const tokens = await issueTokens(user.id);
+    return { user: toPublicUser(user), ...tokens };
+  },
+
+  /**
+   * Entrada sin contraseña para los perfiles de la familia ("¿Quién entrena hoy?").
+   * Solo funciona con usuarios marcados como perfil (profile_order); el resto sigue con contraseña.
+   */
+  async profileLogin(email: string): Promise<AuthResponse> {
+    const user = await userRepository.findByEmail(email);
+    if (!user || user.profileOrder === null) {
+      throw unauthorized('Ese perfil no existe');
     }
     const tokens = await issueTokens(user.id);
     return { user: toPublicUser(user), ...tokens };

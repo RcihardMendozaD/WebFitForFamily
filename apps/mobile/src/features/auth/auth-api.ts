@@ -6,6 +6,10 @@ export const authApi = {
     return apiRequest<AuthResponse>('/api/v1/auth/login', { method: 'POST', body: input });
   },
 
+  profileLogin(email: string) {
+    return apiRequest<AuthResponse>('/api/v1/auth/profile-login', { method: 'POST', body: { email } });
+  },
+
   register(input: RegisterInput) {
     return apiRequest<AuthResponse>('/api/v1/auth/register', { method: 'POST', body: input });
   },

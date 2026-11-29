@@ -37,10 +37,16 @@ function RootNavigator() {
   return (
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
       <Stack.Protected guard={isSignedIn}>
-        <Stack.Screen name="index" />
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="workout/[date]" />
+        <Stack.Screen name="supplements" />
+        <Stack.Screen name="progress" />
+        <Stack.Screen name="guide/index" />
+        <Stack.Screen name="guide/[id]" />
       </Stack.Protected>
       <Stack.Protected guard={!isSignedIn}>
         <Stack.Screen name="login" />
+        <Stack.Screen name="login-email" />
         <Stack.Screen name="register" />
       </Stack.Protected>
     </Stack>
