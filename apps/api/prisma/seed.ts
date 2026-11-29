@@ -2,6 +2,7 @@
 // Ejecutar con:  pnpm db:seed
 // Es idempotente: si lo corres de nuevo, rehace el plan y suplementos SOLO del usuario demo.
 import 'dotenv/config';
+import { randomBytes } from 'node:crypto';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { hash } from 'bcryptjs';
 import { PrismaClient } from '../src/generated/prisma/client';
@@ -26,6 +27,13 @@ const SEED_PASSWORD = process.env.SEED_USER_PASSWORD ?? 'FitPlan123!';
 const SEED_NAME = process.env.SEED_USER_NAME ?? 'Demo';
 
 async function main() {
+  // En producción solo se crean los perfiles de la familia (no destructivo):
+  // nada de usuario demo con contraseña conocida.
+  if (process.env.NODE_ENV !== 'production') await seedDemoUser();
+  await seedFamilyProfiles();
+}
+
+async function seedDemoUser() {
   const passwordHash = await hash(SEED_PASSWORD, 12);
   const user = await prisma.user.upsert({
     where: { email: SEED_EMAIL },
@@ -48,13 +56,15 @@ async function main() {
     supplements: await prisma.supplement.count({ where: { userId: user.id } }),
   };
   console.log(`Seed listo para ${SEED_EMAIL}:`, counts);
-
-  await seedFamilyProfiles();
 }
 
 // ---------- Perfiles de la familia ----------
 // Se crean si no existen. NO se borra nada: volver a correr el seed no pierde registros.
-const PROFILE_PASSWORD = process.env.SEED_PROFILE_PASSWORD ?? 'FitPlan123!';
+// En producción, si no se define, cada perfil recibe una contraseña aleatoria que nadie conoce
+// (se entra tocando el perfil; así el login por correo no queda abierto con una clave conocida).
+const PROFILE_PASSWORD =
+  process.env.SEED_PROFILE_PASSWORD ??
+  (process.env.NODE_ENV === 'production' ? randomBytes(32).toString('base64url') : 'FitPlan123!');
 const FAMILY = [
   { name: 'Willy', email: 'willy@fitplan.family', avatarColor: '#E50914' },
   { name: 'Betty', email: 'betty@fitplan.family', avatarColor: '#F5A623' },
