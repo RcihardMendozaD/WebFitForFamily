@@ -1,0 +1,22 @@
+node_modules/
+dist/
+coverage/
+*.log
+.DS_Store
+
+# Variables de entorno reales (nunca se suben)
+.env
+.env.local
+.env.*.local
+!.env.example
+!.env.test
+
+# Expo
+.expo/
+web-build/
+expo-env.d.ts
+apps/mobile/ios/
+apps/mobile/android/
+
+# Prisma (cliente generado)
+apps/api/src/generated/
