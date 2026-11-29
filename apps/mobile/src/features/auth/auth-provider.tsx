@@ -20,6 +20,8 @@ interface AuthContextValue {
   status: AuthStatus;
   user: PublicUser | null;
   login: (input: LoginInput) => Promise<void>;
+  /** Entra con un perfil de la familia (sin contraseña). */
+  loginProfile: (email: string) => Promise<void>;
   register: (input: RegisterInput) => Promise<void>;
   logout: () => Promise<void>;
 }
@@ -78,6 +80,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [handleAuthResponse],
   );
 
+  const loginProfile = useCallback(
+    async (email: string) => handleAuthResponse(await authApi.profileLogin(email)),
+    [handleAuthResponse],
+  );
+
   const register = useCallback(
     async (input: RegisterInput) => handleAuthResponse(await authApi.register(input)),
     [handleAuthResponse],
@@ -93,8 +100,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [signOutLocally]);
 
   const value = useMemo(
-    () => ({ status, user, login, register, logout }),
-    [status, user, login, register, logout],
+    () => ({ status, user, login, loginProfile, register, logout }),
+    [status, user, login, loginProfile, register, logout],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

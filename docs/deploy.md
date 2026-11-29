@@ -1,96 +1,109 @@
-# Despliegue: Neon + Render + Vercel
+# Despliegue en producción: myfitfamily.com
 
-| Pieza | Servicio | Config en el repo |
+| Pieza | Servicio | Dirección | Config en el repo |
+|---|---|---|---|
+| Base de datos PostgreSQL | Neon (gratis) | — | — |
+| API (`apps/api`) | Render, Web Service (gratis) | https://api.myfitfamily.com | [`render.yaml`](../render.yaml) |
+| Web (`apps/mobile`, export web de Expo) | Vercel (Hobby, gratis) | https://myfitfamily.com y https://www.myfitfamily.com | [`apps/mobile/vercel.json`](../apps/mobile/vercel.json), [`apps/mobile/.env.production`](../apps/mobile/.env.production) |
+
+Orden: **Neon → Render → Vercel → DNS en el registrador → migrar → seed → pruebas**.
+
+> Nunca subas la cadena de conexión ni el secreto JWT al repo: van solo en los paneles de Render (y,
+> si quieres que se corran migraciones desde tu PC, en `apps/api/.env.production.local`, que git ignora).
+
+## Variables de entorno
+
+### Render (`fitplan-api`)
+
+| Variable | Valor | ¿Secreta? |
 |---|---|---|
-| Base de datos PostgreSQL | Neon | — |
-| API (`apps/api`) | Render, Web Service | [`render.yaml`](../render.yaml) |
-| Web de la app (`apps/mobile`, export web) | Vercel | [`apps/mobile/vercel.json`](../apps/mobile/vercel.json) |
-
-Orden recomendado: **Neon → Render → Vercel → actualizar CORS en Render**.
-
-> Nunca subas la cadena de conexión ni secretos al repo: van solo en los paneles de Render y Vercel.
-
-## 1. Neon (base de datos)
-
-1. En el proyecto de Neon, copia la cadena de conexión **directa** (la que NO tiene `-pooler` en el host).
-   Debe terminar en `?sslmode=require`.
-   Se usa la directa porque `prisma migrate deploy` no funciona bien a través del pooler.
-2. Guárdala: la pegarás en Render como `DATABASE_URL`.
-
-## 2. Render (API)
-
-**Opción A, Blueprint (recomendada):** New → Blueprint → elige este repo. Render lee `render.yaml` y crea
-el servicio `fitplan-api`. Te pedirá los valores marcados como secretos.
-
-**Opción B, Web Service manual:** New → Web Service → este repo, con:
-
-| Campo | Valor |
-|---|---|
-| Root Directory | *(vacío, raíz del repo)* |
-| Runtime | Node |
-| Build Command | `corepack enable && pnpm install --frozen-lockfile --prod=false && pnpm --filter @fitplan/api build && pnpm --filter @fitplan/api db:deploy` |
-| Start Command | `pnpm --filter @fitplan/api start` |
-| Health Check Path | `/api/v1/health` |
-
-Variables de entorno en Render:
-
-| Variable | Valor |
-|---|---|
-| `NODE_VERSION` | `22` |
-| `NODE_ENV` | `production` |
-| `DATABASE_URL` | cadena directa de Neon |
-| `JWT_ACCESS_SECRET` | aleatoria de 32+ caracteres (el Blueprint la genera sola). Para crearla tú: `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"` |
-| `CORS_ORIGINS` | URL de la web en Vercel, p. ej. `https://fitplan.vercel.app` (varias separadas por coma) |
+| `NODE_VERSION` | `22` | no (ya en `render.yaml`) |
+| `NODE_ENV` | `production` | no (ya en `render.yaml`) |
+| `CORS_ORIGINS` | `https://myfitfamily.com,https://www.myfitfamily.com` | no (ya en `render.yaml`) |
+| `RUN_MIGRATIONS` | `false` hasta aprobar la migración; después `true` | no |
+| `DATABASE_URL` | cadena **directa** de Neon (host sin `-pooler`), termina en `?sslmode=require` | **sí** |
+| `JWT_ACCESS_SECRET` | valor de `apps/api/.env.production.local` (64 caracteres aleatorios) | **sí** |
+| `FAMILY_ACCESS_CODE` | valor de `apps/api/.env.production.local`. Cada dispositivo lo escribe una vez en "¿Quién entrena hoy?" | **sí** |
+| `ALLOW_REGISTRATION` | `false` (registro público cerrado; ya en `render.yaml`) | no |
 
 `PORT` no hace falta: Render la define y la API la lee.
 
-Notas:
-- Las migraciones (`prisma migrate deploy`) se aplican en cada build. Solo aplican migraciones nuevas y nunca borran datos.
-  En un plan pago puedes moverlas a *Pre-Deploy Command*.
-- El seed (`db:seed`) **no** corre en producción. Crea tu cuenta desde la pantalla de registro.
-- En el plan gratuito, el servicio se duerme tras unos minutos sin uso; la primera petición tarda ~1 minuto.
-- Verificación: abre `https://<tu-servicio>.onrender.com/api/v1/health` y debe responder `{"status":"ok","db":"ok",...}`.
+### Vercel (proyecto de la web)
 
-## 3. Vercel (web de la app)
+| Variable | Valor | ¿Secreta? |
+|---|---|---|
+| `EXPO_PUBLIC_API_URL` | `https://api.myfitfamily.com` | no (es pública: va dentro del JavaScript). Ya está en `apps/mobile/.env.production`; ponerla también en Vercel no hace daño |
 
-El proyecto actual de Vercel apunta a `apps/api` y por eso falla: la API va en Render.
-En **Settings → Build and Deployment** cambia (o crea un proyecto nuevo) con:
+### Neon
 
-| Campo | Valor |
-|---|---|
-| Root Directory | `apps/mobile` |
-| Framework Preset | Other |
-| "Include files outside the root directory" | Activado (necesario para `packages/shared`) |
-| Install / Build / Output | los toma de `apps/mobile/vercel.json`, no hace falta escribirlos: `pnpm install --frozen-lockfile`, `pnpm exec expo export --platform web`, `dist` |
-| Node.js Version | 22.x |
+Nada que configurar aparte de crear el proyecto (región recomendada: **AWS us-east-1** o la más cercana a la región de Render).
 
-Variable de entorno en Vercel (Production y Preview):
+## 1. Neon
 
-| Variable | Valor |
-|---|---|
-| `EXPO_PUBLIC_API_URL` | URL de Render, p. ej. `https://fitplan-api.onrender.com` (sin `/` al final) |
+1. Crea un proyecto (plan Free) y una base `fitplan` (o usa `neondb`).
+2. **Connect** → desactiva "Connection pooling" → copia la cadena. Debe verse así (sin `-pooler`):
+   `postgresql://USUARIO:CLAVE@ep-xxxx.REGION.aws.neon.tech/fitplan?sslmode=require`
+3. Guárdala para el paso 2. No la pegues en chats ni en el repo.
 
-Es una variable **pública** (queda dentro del JavaScript). Nunca pongas secretos con prefijo `EXPO_PUBLIC_`.
-Si la cambias, haz *Redeploy*: se lee al compilar.
+## 2. Render (API)
 
-`vercel.json` incluye una regla que manda cualquier ruta a `index.html`, así `/login` o `/register` funcionan al recargar.
+1. Sube el código a la rama `main` de GitHub.
+2. Render → **New → Blueprint** → elige el repo `WebFitForFamily`. Lee `render.yaml` y crea `fitplan-api` (plan Free).
+3. Te pedirá los valores secretos: `DATABASE_URL` (Neon), y `JWT_ACCESS_SECRET` y `FAMILY_ACCESS_CODE`
+   (ambos de `apps/api/.env.production.local`).
+4. Espera el primer deploy. Con `RUN_MIGRATIONS=false` la API arranca pero la base está vacía:
+   `https://fitplan-api.onrender.com/api/v1/health` debe responder `{"status":"ok","db":"ok"}`
+   (el health solo prueba la conexión).
+5. **Settings → Custom Domains**: `api.myfitfamily.com` ya viene del Blueprint. Render muestra el CNAME a crear
+   (paso 4) y emite el certificado HTTPS solo cuando el DNS apunta bien.
 
-## 4. Cerrar el círculo
+Plan Free: el servicio se duerme tras ~15 min sin uso; la primera petición tarda ~1 minuto.
 
-1. Copia la URL final de Vercel y ponla en `CORS_ORIGINS` en Render (Render redespliega solo).
-2. Abre la web, crea tu cuenta e inicia sesión.
-3. Si ves "No se pudo conectar con el servidor": revisa `EXPO_PUBLIC_API_URL` en Vercel y `CORS_ORIGINS` en Render,
-   y espera a que el servicio gratuito de Render despierte.
+## 3. Vercel (web)
 
-## Dominio propio (más adelante)
+1. **Add New → Project** → importa `WebFitForFamily` (rama `main`).
+2. **Root Directory**: `apps/mobile`. Framework Preset: **Other**.
+3. Activa **"Include files outside the root directory in the Build Step"** (necesario para `packages/shared`).
+4. Install / Build / Output se leen de `apps/mobile/vercel.json`. Node.js 22.x.
+5. (Opcional) Environment Variables → `EXPO_PUBLIC_API_URL=https://api.myfitfamily.com` en Production.
+6. Deploy. Luego **Settings → Domains** → agrega `myfitfamily.com` y `www.myfitfamily.com`
+   (deja `www` redirigiendo a `myfitfamily.com`, o al revés).
 
-- Web: Vercel → Settings → Domains → `app.tudominio.com`.
-- API: Render → Settings → Custom Domains → `api.tudominio.com`.
-- Luego actualiza `EXPO_PUBLIC_API_URL` en Vercel (y redeploy) y `CORS_ORIGINS` en Render. Ambos servicios ponen HTTPS automáticamente.
+## 4. DNS en el registrador de myfitfamily.com
 
-## Cómo se verificó esta configuración
+En el panel DNS de tu registrador (borra antes cualquier registro `A`/`CNAME` "parking" que tenga `@`, `www` o `api`):
 
-Simulación local, sin tocar servicios reales:
-- Build de Render con `NODE_ENV=production`: instalación, `build`, `db:deploy` contra un Postgres vacío y `start`.
-  `/api/v1/health` respondió ok y el registro creó un usuario.
-- Build de Vercel desde `apps/mobile` con `EXPO_PUBLIC_API_URL`: el export generó `dist/` con la URL incluida.
+| Tipo | Nombre / Host | Valor | Para qué |
+|---|---|---|---|
+| `A` | `@` | `76.76.21.21` | myfitfamily.com → Vercel |
+| `CNAME` | `www` | `cname.vercel-dns.com` | www → Vercel |
+| `CNAME` | `api` | `fitplan-api.onrender.com` | API → Render |
+
+- Si Vercel o Render te muestran **otro valor** en su pantalla de dominios, usa el que ellos muestran (a veces Vercel
+  da un CNAME propio del proyecto, tipo `xxxx.vercel-dns-0xx.com`).
+- Si el nombre de tu servicio en Render no es `fitplan-api`, el CNAME de `api` cambia (`<servicio>.onrender.com`).
+- TTL: el mínimo que permita (300 s o "automático"). La propagación suele tardar de minutos a 1 h.
+- Si tu dominio usa Cloudflare como DNS: pon los registros en **DNS only** (nube gris), no "proxied".
+- No hay que tocar MX/TXT de correo.
+
+HTTPS: Vercel y Render emiten los certificados solos cuando el DNS ya apunta a ellos.
+
+## 5. Migraciones y datos iniciales (con aprobación)
+
+- Migrar: en Render pon `RUN_MIGRATIONS=true` → **Manual Deploy**. Al arrancar corre `prisma migrate deploy`
+  (solo aplica migraciones nuevas; nunca borra datos). Puedes dejarlo en `true`: en cada deploy aplica solo lo pendiente.
+- Seed (perfiles Willy, Betty, Richard, Pierina + programa de Richard): desde una PC con la `DATABASE_URL` de Neon:
+  ```bash
+  cd apps/api
+  NODE_ENV=production SEED_ALLOW_PRODUCTION=true DATABASE_URL="<cadena de Neon>" pnpm exec prisma db seed
+  ```
+  En producción el seed **no** crea el usuario demo, **no** borra nada y asigna contraseñas aleatorias a los perfiles
+  (se entra tocando el perfil).
+
+## 6. Pruebas rápidas
+
+```bash
+curl -s https://api.myfitfamily.com/api/v1/health
+curl -s https://api.myfitfamily.com/api/v1/auth/profiles
+curl -sI https://myfitfamily.com | head -1
+```

@@ -6,8 +6,10 @@ objetivos de nutrición por mes y tipo de día, y suplementos.
 
 Zona horaria `America/Lima`; unidades kg, cm y kcal; interfaz en español.
 
-> Estado: **Fase 1 (base del proyecto)**. Hay login, registro y sesión con JWT.
-> El plan ya existe en la base de datos (seed), pero las pantallas del plan llegan en las siguientes fases.
+> Estado: **Fase 3**. Selector de perfiles estilo Netflix (Willy, Betty, Richard, Pierina) y el
+> programa completo de Richard (documento RMD): rutina con progresión semanal, menú de 7 días,
+> compras de la semana y del mes, suplementos y guía. Pestañas: **Hoy · Entreno · Comidas · Compras · Más**
+> (Progreso, Guía, Suplementos). En computadora el menú va a la izquierda y el contenido en 2 columnas.
 
 | Login | Validación | Inicio |
 |---|---|---|
@@ -58,7 +60,7 @@ pnpm dev:web        # navegador en http://localhost:8081
 pnpm dev:mobile     # QR para Expo Go / emuladores
 ```
 
-Usuario demo del seed: `demo@fitplan.local` / `FitPlan123!` (solo desarrollo; se cambia en `apps/api/.env`).
+Perfiles del seed: Willy, Betty, Richard y Pierina (`<nombre>@fitplan.family`). En "¿Quién entrena hoy?" se entra tocando el perfil, sin contraseña (`POST /auth/profile-login`, solo para usuarios marcados como perfil). Solo Richard tiene su programa cargado; el seed no borra datos de los perfiles si lo vuelves a correr. Usuario demo: `demo@fitplan.local` / `FitPlan123!`.
 
 **Teléfono físico o emulador Android:** `localhost` no apunta a tu PC. Pon en
 `apps/mobile/.env` la IP de tu PC (`EXPO_PUBLIC_API_URL=http://192.168.x.x:4000`)

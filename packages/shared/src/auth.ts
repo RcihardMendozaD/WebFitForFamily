@@ -30,6 +30,13 @@ export const loginSchema = z.object({
   password: z.string().min(1, { message: 'Ingresa tu contraseña' }).max(PASSWORD_MAX_LENGTH),
 });
 
+/** Entrada de un perfil de la familia (sin contraseña). */
+export const profileLoginSchema = z.object({
+  email: emailField,
+  /** Código de la familia (obligatorio si la API lo tiene configurado). */
+  accessCode: z.string().max(200).optional(),
+});
+
 export const refreshSchema = z.object({
   refreshToken: z.string().min(20).max(200),
 });
@@ -42,6 +49,7 @@ export const refreshSchema = z.object({
 export type RegisterInput = z.input<typeof registerSchema>;
 export type LoginInput = z.input<typeof loginSchema>;
 export type RefreshInput = z.infer<typeof refreshSchema>;
+export type ProfileLoginInput = z.input<typeof profileLoginSchema>;
 
 /** Usuario tal como lo devuelve la API: nunca incluye la contraseña ni el hash. */
 export interface PublicUser {
@@ -49,6 +57,8 @@ export interface PublicUser {
   email: string;
   name: string;
   timezone: string;
+  /** Color del avatar si es un perfil de la familia. */
+  avatarColor: string | null;
   createdAt: string; // fecha ISO 8601
 }
 

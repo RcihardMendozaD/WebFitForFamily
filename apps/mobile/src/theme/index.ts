@@ -14,6 +14,10 @@ export const colors = {
   danger: '#FF6B6B',
   dangerSurface: '#3A1A1D',
   focus: '#7CC4FF',
+  warning: '#F5B544',
+  warningSurface: '#3A2E14',
+  infoSurface: '#14283A',
+  successSurface: '#123222',
 } as const;
 
 export const spacing = {
@@ -41,5 +45,9 @@ export const radius = {
 /** Altura mínima de botones e inputs (las guías piden ≥ 48; usamos más). */
 export const TOUCH_MIN_HEIGHT = 60;
 
-/** Ancho máximo del contenido en pantallas grandes (web/tablet). */
-export const MAX_CONTENT_WIDTH = 480;
+/** Ancho máximo del contenido en celular / pantallas angostas. */
+export const MAX_CONTENT_WIDTH = 560;
+/** Ancho máximo del contenido en pantallas anchas (web en computadora, tablet horizontal). */
+export const MAX_WIDE_CONTENT_WIDTH = 1120;
+/** Desde este ancho la app usa menú lateral y 2 columnas. */
+export const WIDE_BREAKPOINT = 900;

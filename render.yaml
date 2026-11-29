@@ -1,4 +1,4 @@
-# Blueprint de Render para la API de FitPlan (apps/api).
+# Blueprint de Render para la API de FitPlan (apps/api) en https://api.myfitfamily.com
 # Guía paso a paso: docs/deploy.md
 # Los valores secretos NO van aquí: se cargan en el panel de Render (sync: false).
 services:
@@ -6,31 +6,43 @@ services:
     name: fitplan-api
     runtime: node
     plan: free
+    # Despliega la rama main de GitHub.
+    branch: main
     # Monorepo: instalamos desde la raíz para que pnpm enlace @fitplan/shared.
     rootDir: .
-    # --prod=false: necesitamos devDependencies (tsup, prisma) para compilar,
+    # --prod=false: necesitamos devDependencies (tsup, prisma) para compilar y migrar,
     # aunque NODE_ENV sea "production".
-    # La migración va en el build porque el plan gratuito no tiene "pre-deploy command".
-    # Con un plan pago, mueve "pnpm --filter @fitplan/api db:deploy" a preDeployCommand.
     buildCommand: >-
       corepack enable &&
       pnpm install --frozen-lockfile --prod=false &&
-      pnpm --filter @fitplan/api build &&
-      pnpm --filter @fitplan/api db:deploy
-    startCommand: pnpm --filter @fitplan/api start
+      pnpm --filter @fitplan/api build
+    # Al arrancar: si RUN_MIGRATIONS=true aplica "prisma migrate deploy" (solo migraciones
+    # nuevas, nunca borra datos) y luego levanta la API.
+    startCommand: pnpm --filter @fitplan/api start:prod
     healthCheckPath: /api/v1/health
     autoDeploy: true
+    domains:
+      - api.myfitfamily.com
     envVars:
       - key: NODE_VERSION
         value: "22"
       - key: NODE_ENV
         value: production
-      # Cadena de conexión de Neon (la directa, sin "-pooler"). Se pega en el panel.
+      # Solo la web en tu dominio puede llamar a la API desde el navegador.
+      - key: CORS_ORIGINS
+        value: https://myfitfamily.com,https://www.myfitfamily.com
+      # "false" hasta que apruebes migrar la base de producción; luego "true".
+      - key: RUN_MIGRATIONS
+        value: "false"
+      # Registro público cerrado: solo entran los perfiles de la familia.
+      - key: ALLOW_REGISTRATION
+        value: "false"
+      # Código de la familia (lo pide la pantalla de perfiles una vez por dispositivo). Se pega en el panel.
+      - key: FAMILY_ACCESS_CODE
+        sync: false
+      # Cadena de conexión DIRECTA de Neon (sin "-pooler", con sslmode=require). Se pega en el panel.
       - key: DATABASE_URL
         sync: false
-      # Render genera un valor aleatorio seguro la primera vez.
+      # Secreto para firmar los JWT (48 bytes aleatorios). Se pega en el panel; nunca en el repo.
       - key: JWT_ACCESS_SECRET
-        generateValue: true
-      # URL de la web en Vercel, p. ej. https://fitplan.vercel.app (separadas por coma)
-      - key: CORS_ORIGINS
         sync: false
