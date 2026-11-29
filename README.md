@@ -81,3 +81,4 @@ o `http://10.0.2.2:4000` en el emulador Android, y agrega ese origen a `CORS_ORI
 - [Diagrama entidad-relación](docs/database.md)
 - [API REST](docs/api.md)
 - [TypeScript en este proyecto (guía rápida)](docs/typescript-basics.md)
+- [Despliegue: Neon + Render (API) + Vercel (web)](docs/deploy.md)
