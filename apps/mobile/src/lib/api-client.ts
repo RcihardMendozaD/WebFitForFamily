@@ -47,10 +47,12 @@ interface RequestOptions {
   body?: unknown;
   /** true = envía el access token y reintenta una vez tras renovar si recibe 401. */
   auth?: boolean;
+  /** Headers extra (ej. X-Family-Code). */
+  headers?: Record<string, string>;
 }
 
 async function rawRequest(path: string, options: RequestOptions): Promise<Response> {
-  const headers: Record<string, string> = { Accept: 'application/json' };
+  const headers: Record<string, string> = { Accept: 'application/json', ...options.headers };
   if (options.body !== undefined) headers['Content-Type'] = 'application/json';
   if (options.auth && accessToken) headers.Authorization = `Bearer ${accessToken}`;
 

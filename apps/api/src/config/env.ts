@@ -16,6 +16,17 @@ const envSchema = z.object({
         .map((origin) => origin.trim())
         .filter(Boolean),
     ),
+  /**
+   * Código de acceso de la familia. Si está definido, ver los perfiles y entrar a uno
+   * exige este código (en producción, siempre definirlo). Sin definir = sin código (desarrollo).
+   */
+  FAMILY_ACCESS_CODE: z
+    .string()
+    .min(8, 'FAMILY_ACCESS_CODE debe tener al menos 8 caracteres')
+    .optional()
+    .or(z.literal('').transform(() => undefined)),
+  /** "false" cierra el registro público. Por defecto: abierto fuera de producción, cerrado en producción. */
+  ALLOW_REGISTRATION: z.enum(['true', 'false']).optional(),
 });
 
 // "export type Env" crea un tipo TypeScript a partir del esquema.

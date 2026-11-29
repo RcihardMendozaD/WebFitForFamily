@@ -2,6 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { FamilyProfile, GuideView, MealDayView, ShoppingItemView } from '@fitplan/shared';
 import { ApiError, apiRequest } from '@/lib/api-client';
+import { familyCodeStorage } from '@/lib/family-code';
 
 const noRetryOn404 = (count: number, error: Error) =>
   !(error instanceof ApiError && error.status === 404) && count < 1;
@@ -14,10 +15,22 @@ export const programKeys = {
   checks: (prefix: string) => ['checks', prefix] as const,
 };
 
+/** Pide los perfiles con un código dado (o el guardado en el dispositivo). */
+export async function fetchProfiles(code?: string | null): Promise<FamilyProfile[]> {
+  const familyCode = code ?? (await familyCodeStorage.get());
+  return apiRequest<FamilyProfile[]>('/api/v1/auth/profiles', {
+    headers: familyCode ? { 'X-Family-Code': familyCode } : undefined,
+  });
+}
+
+export const isFamilyCodeError = (error: unknown) =>
+  error instanceof ApiError && error.code === 'FAMILY_CODE_REQUIRED';
+
 export const useProfiles = () =>
   useQuery({
     queryKey: programKeys.profiles,
-    queryFn: () => apiRequest<FamilyProfile[]>('/api/v1/auth/profiles'),
+    queryFn: () => fetchProfiles(),
+    retry: (count, error) => !isFamilyCodeError(error) && count < 1,
   });
 
 export const useMeals = () =>

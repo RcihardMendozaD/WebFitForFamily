@@ -33,6 +33,8 @@ export const loginSchema = z.object({
 /** Entrada de un perfil de la familia (sin contraseña). */
 export const profileLoginSchema = z.object({
   email: emailField,
+  /** Código de la familia (obligatorio si la API lo tiene configurado). */
+  accessCode: z.string().max(200).optional(),
 });
 
 export const refreshSchema = z.object({

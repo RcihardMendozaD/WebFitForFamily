@@ -1,13 +1,17 @@
 // "¿Quién entrena hoy?": toca tu perfil y entras (estilo Netflix, sin contraseña).
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from 'expo-router';
+import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { FamilyProfile } from '@fitplan/shared';
 import { Avatar } from '@/components/ui/avatar';
+import { BigButton } from '@/components/ui/big-button';
 import { FormError } from '@/components/ui/form-error';
 import { Screen } from '@/components/ui/screen';
+import { TextField } from '@/components/ui/text-field';
 import { useAuth } from '@/features/auth/auth-provider';
-import { useProfiles } from '@/features/program/api';
+import { fetchProfiles, isFamilyCodeError, programKeys, useProfiles } from '@/features/program/api';
+import { familyCodeStorage } from '@/lib/family-code';
 import { colors, fontSize, radius, spacing } from '@/theme';
 import { useIsWide } from '@/theme/responsive';
 
@@ -24,7 +28,11 @@ export default function ProfilePickerScreen() {
           ¿Quién entrena hoy?
         </Text>
         {profiles.isLoading && <ActivityIndicator color={colors.primary} size="large" />}
-        <FormError message={profiles.error?.message ?? mutation.error?.message} />
+        {isFamilyCodeError(profiles.error) || isFamilyCodeError(mutation.error) ? (
+          <FamilyCodeForm onValid={() => mutation.reset()} />
+        ) : (
+          <FormError message={profiles.error?.message ?? mutation.error?.message} />
+        )}
         <ProfileGrid
           profiles={profiles.data ?? []}
           loadingEmail={mutation.isPending ? mutation.variables : undefined}
@@ -38,6 +46,49 @@ export default function ProfilePickerScreen() {
         </Link>
       </View>
     </Screen>
+  );
+}
+
+/** Pide el código de la familia una vez; si es correcto lo guarda en el dispositivo. */
+function FamilyCodeForm({ onValid }: { onValid: () => void }) {
+  const queryClient = useQueryClient();
+  const [code, setCode] = useState('');
+  const check = useMutation({
+    mutationFn: async (value: string) => {
+      const list = await fetchProfiles(value);
+      await familyCodeStorage.set(value);
+      return list;
+    },
+    onSuccess: (list) => {
+      queryClient.setQueryData(programKeys.profiles, list);
+      onValid();
+    },
+  });
+  const submit = () => {
+    if (code.trim()) check.mutate(code.trim());
+  };
+  const wrong = isFamilyCodeError(check.error);
+
+  return (
+    <View style={styles.codeBox}>
+      <Text style={styles.muted}>Solo la familia puede entrar. Escribe el código una vez en este dispositivo.</Text>
+      <TextField
+        testID="family-code"
+        label="Código de la familia"
+        placeholder="••••••••"
+        secureToggle
+        autoFocus
+        autoCapitalize="none"
+        autoCorrect={false}
+        returnKeyType="go"
+        value={code}
+        onChangeText={setCode}
+        onSubmitEditing={submit}
+        error={wrong ? 'Código incorrecto' : undefined}
+      />
+      {!wrong && <FormError message={check.error?.message} />}
+      <BigButton testID="family-code-submit" label="Continuar" onPress={submit} loading={check.isPending} />
+    </View>
   );
 }
 
@@ -94,7 +145,8 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center', gap: spacing.lg, paddingTop: spacing.xl },
   brand: { color: colors.primary, fontSize: fontSize.lg, fontWeight: '900', letterSpacing: 1 },
   title: { color: colors.text, fontSize: 32, fontWeight: '800', textAlign: 'center' },
-  muted: { color: colors.textMuted, fontSize: fontSize.md },
+  muted: { color: colors.textMuted, fontSize: fontSize.md, textAlign: 'center' },
+  codeBox: { width: '100%', maxWidth: 420, gap: spacing.md },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',

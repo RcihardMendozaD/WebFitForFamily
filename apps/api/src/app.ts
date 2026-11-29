@@ -23,7 +23,7 @@ export function createApp() {
     cors({
       origin: env.CORS_ORIGINS,
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
-      allowedHeaders: ['Content-Type', 'Authorization'],
+      allowedHeaders: ['Content-Type', 'Authorization', 'X-Family-Code'],
     }),
   );
   app.use(express.json({ limit: '100kb' }));

@@ -23,6 +23,8 @@ Orden: **Neon → Render → Vercel → DNS en el registrador → migrar → see
 | `RUN_MIGRATIONS` | `false` hasta aprobar la migración; después `true` | no |
 | `DATABASE_URL` | cadena **directa** de Neon (host sin `-pooler`), termina en `?sslmode=require` | **sí** |
 | `JWT_ACCESS_SECRET` | valor de `apps/api/.env.production.local` (64 caracteres aleatorios) | **sí** |
+| `FAMILY_ACCESS_CODE` | valor de `apps/api/.env.production.local`. Cada dispositivo lo escribe una vez en "¿Quién entrena hoy?" | **sí** |
+| `ALLOW_REGISTRATION` | `false` (registro público cerrado; ya en `render.yaml`) | no |
 
 `PORT` no hace falta: Render la define y la API la lee.
 
@@ -47,7 +49,8 @@ Nada que configurar aparte de crear el proyecto (región recomendada: **AWS us-e
 
 1. Sube el código a la rama `main` de GitHub.
 2. Render → **New → Blueprint** → elige el repo `WebFitForFamily`. Lee `render.yaml` y crea `fitplan-api` (plan Free).
-3. Te pedirá los valores secretos: `DATABASE_URL` (Neon) y `JWT_ACCESS_SECRET` (de `apps/api/.env.production.local`).
+3. Te pedirá los valores secretos: `DATABASE_URL` (Neon), y `JWT_ACCESS_SECRET` y `FAMILY_ACCESS_CODE`
+   (ambos de `apps/api/.env.production.local`).
 4. Espera el primer deploy. Con `RUN_MIGRATIONS=false` la API arranca pero la base está vacía:
    `https://fitplan-api.onrender.com/api/v1/health` debe responder `{"status":"ok","db":"ok"}`
    (el health solo prueba la conexión).

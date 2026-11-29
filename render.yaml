@@ -34,6 +34,12 @@ services:
       # "false" hasta que apruebes migrar la base de producción; luego "true".
       - key: RUN_MIGRATIONS
         value: "false"
+      # Registro público cerrado: solo entran los perfiles de la familia.
+      - key: ALLOW_REGISTRATION
+        value: "false"
+      # Código de la familia (lo pide la pantalla de perfiles una vez por dispositivo). Se pega en el panel.
+      - key: FAMILY_ACCESS_CODE
+        sync: false
       # Cadena de conexión DIRECTA de Neon (sin "-pooler", con sslmode=require). Se pega en el panel.
       - key: DATABASE_URL
         sync: false

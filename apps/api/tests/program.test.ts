@@ -1,5 +1,6 @@
 import request from 'supertest';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { env } from '../src/config/env';
 import { addDaysIso, setsForWeek } from '@fitplan/shared';
 import { prisma } from '../src/lib/prisma';
 import { createRmdProgram, RMD_START_DATE } from '../src/modules/plan/rmd-program';
@@ -42,6 +43,42 @@ describe('Entrada sin contraseña de los perfiles', () => {
     await registerUser({ email: 'normal@example.com' }); // no es perfil
     await request(app).post('/api/v1/auth/profile-login').send({ email: 'normal@example.com' }).expect(401);
     await request(app).post('/api/v1/auth/profile-login').send({ email: 'noexiste@example.com' }).expect(401);
+  });
+});
+
+describe('Código de la familia y registro cerrado', () => {
+  afterEach(() => {
+    env.FAMILY_ACCESS_CODE = undefined;
+    env.ALLOW_REGISTRATION = undefined;
+  });
+
+  it('exige el código para ver perfiles y para entrar sin contraseña', async () => {
+    await prisma.user.update({ where: { id: userId }, data: { profileOrder: 1 } });
+    env.FAMILY_ACCESS_CODE = 'codigo-familia-123';
+
+    const noCode = await request(app).get('/api/v1/auth/profiles').expect(401);
+    expect(noCode.body.error.code).toBe('FAMILY_CODE_REQUIRED');
+    await request(app).get('/api/v1/auth/profiles').set('X-Family-Code', 'malo').expect(401);
+    await request(app).get('/api/v1/auth/profiles').set('X-Family-Code', 'codigo-familia-123').expect(200);
+
+    await request(app).post('/api/v1/auth/profile-login').send({ email: 'ana@example.com' }).expect(401);
+    await request(app)
+      .post('/api/v1/auth/profile-login')
+      .send({ email: 'ana@example.com', accessCode: 'codigo-familia-12' })
+      .expect(401);
+    await request(app)
+      .post('/api/v1/auth/profile-login')
+      .send({ email: 'ana@example.com', accessCode: 'codigo-familia-123' })
+      .expect(200);
+  });
+
+  it('cierra el registro con ALLOW_REGISTRATION=false', async () => {
+    env.ALLOW_REGISTRATION = 'false';
+    const res = await request(app)
+      .post('/api/v1/auth/register')
+      .send({ name: 'Intruso', email: 'x@example.com', password: 'SuperSecreta123' })
+      .expect(403);
+    expect(res.body.error.code).toBe('REGISTRATION_CLOSED');
   });
 });
 
