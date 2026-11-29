@@ -1,0 +1,36 @@
+# Blueprint de Render para la API de FitPlan (apps/api).
+# Guía paso a paso: docs/deploy.md
+# Los valores secretos NO van aquí: se cargan en el panel de Render (sync: false).
+services:
+  - type: web
+    name: fitplan-api
+    runtime: node
+    plan: free
+    # Monorepo: instalamos desde la raíz para que pnpm enlace @fitplan/shared.
+    rootDir: .
+    # --prod=false: necesitamos devDependencies (tsup, prisma) para compilar,
+    # aunque NODE_ENV sea "production".
+    # La migración va en el build porque el plan gratuito no tiene "pre-deploy command".
+    # Con un plan pago, mueve "pnpm --filter @fitplan/api db:deploy" a preDeployCommand.
+    buildCommand: >-
+      corepack enable &&
+      pnpm install --frozen-lockfile --prod=false &&
+      pnpm --filter @fitplan/api build &&
+      pnpm --filter @fitplan/api db:deploy
+    startCommand: pnpm --filter @fitplan/api start
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      # Cadena de conexión de Neon (la directa, sin "-pooler"). Se pega en el panel.
+      - key: DATABASE_URL
+        sync: false
+      # Render genera un valor aleatorio seguro la primera vez.
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      # URL de la web en Vercel, p. ej. https://fitplan.vercel.app (separadas por coma)
+      - key: CORS_ORIGINS
+        sync: false
