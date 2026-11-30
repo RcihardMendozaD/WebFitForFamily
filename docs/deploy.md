@@ -1,4 +1,8 @@
-# Despliegue en producción: myfitfamily.com
+# Despliegue en producción (direcciones gratuitas)
+
+> **Producción actual:** web https://webfitforfamily-mobile.vercel.app · API https://fitplan-api-2dt4.onrender.com.
+> `myfitfamily.com` pertenece a otra persona (reventa en GoDaddy), así que no se usa. Si compras un dominio
+> libre, sigue las secciones de dominio y DNS de abajo con tu nombre y actualiza `CORS_ORIGINS` y `EXPO_PUBLIC_API_URL`.
 
 | Pieza | Servicio | Dirección | Config en el repo |
 |---|---|---|---|
