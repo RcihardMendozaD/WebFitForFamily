@@ -1,4 +1,4 @@
-# Blueprint de Render para la API de FitPlan (apps/api) en https://api.myfitfamily.com
+# Blueprint de Render para la API de FitPlan (apps/api), en la dirección gratuita *.onrender.com
 # Guía paso a paso: docs/deploy.md
 # Los valores secretos NO van aquí: se cargan en el panel de Render (sync: false).
 services:
@@ -21,16 +21,14 @@ services:
     startCommand: pnpm --filter @fitplan/api start:prod
     healthCheckPath: /api/v1/health
     autoDeploy: true
-    domains:
-      - api.myfitfamily.com
     envVars:
       - key: NODE_VERSION
         value: "22"
       - key: NODE_ENV
         value: production
-      # Solo la web en tu dominio puede llamar a la API desde el navegador.
+      # Solo la web en Vercel puede llamar a la API desde el navegador.
       - key: CORS_ORIGINS
-        value: https://myfitfamily.com,https://www.myfitfamily.com
+        value: https://webfitforfamily-mobile.vercel.app
       # "false" hasta que apruebes migrar la base de producción; luego "true".
       - key: RUN_MIGRATIONS
         value: "false"
