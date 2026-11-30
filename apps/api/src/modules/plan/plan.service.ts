@@ -10,6 +10,7 @@ import {
   type GuideSection,
   type GuideView,
   type MealDayView,
+  type OnboardingData,
   type MesocycleView,
   type PlanDayView,
   type PlanOverview,
@@ -20,7 +21,9 @@ import {
 import { fromDbDate, toDbDate, toNumber } from '../../lib/dates';
 import { conflict, notFound } from '../../lib/errors';
 import { prisma } from '../../lib/prisma';
+import { buildPersonalProgram } from './personal-program';
 import { createDefaultPlan } from './plan-template';
+import { insertProgram } from './rmd-program';
 
 const dayInclude = {
   blocks: {
@@ -105,6 +108,15 @@ export const planService = {
   async createDefault(userId: string): Promise<PlanOverview> {
     if (await findActivePlan(userId)) throw conflict('Ya tienes un plan activo');
     await createDefaultPlan(prisma, userId);
+    return this.getOverview(userId);
+  },
+
+  /** Crea el plan personalizado a partir del perfil que llenó la persona (409 si ya tiene plan). */
+  async createPersonalized(userId: string, data: OnboardingData): Promise<PlanOverview> {
+    if (await findActivePlan(userId)) throw conflict('Ya tienes un plan activo');
+    const user = await prisma.user.findUnique({ where: { id: userId }, select: { name: true } });
+    if (!user) throw notFound('Usuario no encontrado');
+    await insertProgram(prisma, userId, buildPersonalProgram(user.name, data, todayIso()));
     return this.getOverview(userId);
   },
 

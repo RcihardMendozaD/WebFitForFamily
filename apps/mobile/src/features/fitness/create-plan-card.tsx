@@ -1,25 +1,16 @@
+import { router, type Href } from 'expo-router';
 import { BigButton } from '@/components/ui/big-button';
 import { Card, Muted } from '@/components/ui/card';
-import { FormError } from '@/components/ui/form-error';
-import { useCreatePlan } from './api';
 
-/** Se muestra cuando el perfil todavía no tiene su plan cargado. */
+/** Se muestra cuando el perfil todavía no tiene plan: lleva a "Completa tu perfil". */
 export function CreatePlanCard() {
-  const createPlan = useCreatePlan();
   return (
-    <Card caption="Plan en preparación" title="Tu plan personalizado aún no está cargado" highlight>
+    <Card caption="Primer paso" title="Completa tu perfil para crear tu plan" highlight>
       <Muted>
-        Cuando esté listo aparecerá aquí con tu rutina, tu menú y tu lista de compras. Mientras tanto
-        puedes usar el plan base de 12 semanas (pesas, caminata y HIIT) y registrar tus entrenos.
+        Con tu edad, peso, estatura y objetivo armamos tu rutina en casa (Torso/Pierna, 12 semanas), tus
+        calorías y macros, tu menú de 7 días y tu lista de compras. Toma 2 minutos.
       </Muted>
-      <FormError message={createPlan.error?.message} />
-      <BigButton
-        testID="create-plan"
-        label="Usar el plan base mientras tanto"
-        variant="secondary"
-        loading={createPlan.isPending}
-        onPress={() => createPlan.mutate()}
-      />
+      <BigButton testID="start-onboarding" label="Completar mi perfil" onPress={() => router.push('/onboarding' as Href)} />
     </Card>
   );
 }

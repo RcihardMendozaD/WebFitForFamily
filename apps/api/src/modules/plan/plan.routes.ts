@@ -1,5 +1,7 @@
 import { Router } from 'express';
+import { onboardingSchema, type OnboardingData } from '@fitplan/shared';
 import { authenticate } from '../../middleware/authenticate';
+import { validateBody } from '../../middleware/validate';
 import { parseDateParam } from '../../lib/params';
 import { planService } from './plan.service';
 
@@ -16,6 +18,11 @@ planRouter.get('/', async (_req, res) => {
 // POST /api/v1/plan -> crea el plan base de 12 semanas para quien no tiene uno (409 si ya tiene)
 planRouter.post('/', async (_req, res) => {
   res.status(201).json(await planService.createDefault(userId(res)));
+});
+
+// POST /api/v1/plan/personalized -> crea el plan a partir del perfil (peso, estatura, objetivo...)
+planRouter.post('/personalized', validateBody(onboardingSchema), async (req, res) => {
+  res.status(201).json(await planService.createPersonalized(userId(res), req.body as OnboardingData));
 });
 
 // GET /api/v1/plan/days/2026-11-30 -> qué toca ese día

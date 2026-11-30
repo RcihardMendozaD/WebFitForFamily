@@ -43,6 +43,7 @@ function RootNavigator() {
         <Stack.Screen name="progress" />
         <Stack.Screen name="guide/index" />
         <Stack.Screen name="guide/[id]" />
+        <Stack.Screen name="onboarding" />
       </Stack.Protected>
       <Stack.Protected guard={!isSignedIn}>
         <Stack.Screen name="login" />

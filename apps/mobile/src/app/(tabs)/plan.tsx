@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
 import {
   DAY_TYPE_LABELS_ES,
+  formatShortDateEs,
   isoWeekday,
   setsForWeek,
   todayIso,
@@ -16,7 +17,12 @@ import { PageHeader } from '@/components/ui/page-header';
 import { QueryState } from '@/components/ui/query-state';
 import { Columns, Screen } from '@/components/ui/screen';
 import { StatPills } from '@/components/ui/stat-pills';
-import { usePlan } from '@/features/fitness/api';
+import { BigButton } from '@/components/ui/big-button';
+import { useAuth } from '@/features/auth/auth-provider';
+import { usePlan, useWorkoutHistory } from '@/features/fitness/api';
+import { ExerciseDetail } from '@/features/fitness/exercise-detail';
+import { mondayFor, STATUS_INFO, weekStates } from '@/features/fitness/week-status';
+import { WeekStrip } from '@/features/fitness/week-strip';
 import { CreatePlanCard } from '@/features/fitness/create-plan-card';
 import { BLOCK_EMOJI, describeCardioBlock, formatSeconds } from '@/features/fitness/format';
 import { ApiError } from '@/lib/api-client';
@@ -29,10 +35,16 @@ export default function TrainingScreen() {
   const data = plan.data;
   const [selectedWeek, setSelectedWeek] = useState<number | null>(null);
   const week = selectedWeek ?? data?.currentWeek ?? 1;
+  const { logout } = useAuth();
 
   return (
     <Screen wide>
-      <PageHeader caption="Entreno" title={data?.plan.name ?? 'Tu rutina'} subtitle={data ? subtitleFor(data) : undefined} />
+      <PageHeader
+        caption="Entreno"
+        title={data?.plan.name ?? 'Tu rutina'}
+        subtitle={data ? subtitleFor(data) : undefined}
+        right={<SmallButton testID="training-logout" label="⎋ Cerrar sesión" tone="danger" onPress={() => void logout()} />}
+      />
 
       {plan.error instanceof ApiError && plan.error.status === 404 ? (
         <CreatePlanCard />
@@ -56,6 +68,9 @@ function PlanBody({ data, week, onWeek }: { data: PlanOverview; week: number; on
   const meso = data.mesocycles.find((m) => week >= m.startWeek && week <= m.endWeek);
   const todayWeekday = isoWeekday(todayIso());
   const scrollRef = useRef<ScrollViewInstance>(null);
+  const history = useWorkoutHistory();
+  const states = weekStates(data, mondayFor(data, week), history.data);
+  const [detail, setDetail] = useState<{ name: string; tempo: string | null; restLabel: string | null; alternative: string | null } | null>(null);
 
   // Lleva la semana elegida a la vista (en el celular solo caben ~5 semanas).
   useEffect(() => {
@@ -85,6 +100,10 @@ function PlanBody({ data, week, onWeek }: { data: PlanOverview; week: number; on
           );
         })}
       </ScrollView>
+
+      <Card title={`Semana ${week}: tu avance`} caption="Toca un día para registrar lo que haces">
+        <WeekStrip days={states} />
+      </Card>
 
       <Columns>
         <Card
@@ -125,13 +144,27 @@ function PlanBody({ data, week, onWeek }: { data: PlanOverview; week: number; on
           </Card>
         )}
 
-        {data.days.map((day) => (
+        {data.days.map((day) => {
+          const state = states.find((s) => s.weekday === day.weekday)!;
+          const info = STATUS_INFO[state.status];
+          return (
           <Card
             key={day.id}
-            caption={`${WEEKDAY_LABELS_ES[day.weekday]}${day.weekday === todayWeekday ? ' · hoy' : ''} · ${DAY_TYPE_LABELS_ES[day.dayType]}`}
+            caption={`${WEEKDAY_LABELS_ES[day.weekday]} ${formatShortDateEs(state.date).split(' ').slice(1).join(' ')}${day.weekday === todayWeekday ? ' · hoy' : ''} · ${DAY_TYPE_LABELS_ES[day.dayType]}`}
             title={`${day.title}${day.variant ? ` (${day.variant})` : ''}`}
-            highlight={day.weekday === todayWeekday}
+            highlight={state.status === 'done'}
+            right={
+              <Text style={[styles.statusBadge, { color: info.color, borderColor: info.color }]}>
+                {info.icon} {info.label}
+              </Text>
+            }
           >
+            <BigButton
+              testID={`open-day-${day.weekday}`}
+              label={state.status === 'done' ? '✓ Ver lo que hice' : state.status === 'partial' ? 'Continuar registro' : 'Abrir y registrar'}
+              variant={state.status === 'done' ? 'secondary' : 'primary'}
+              onPress={() => router.push({ pathname: '/workout/[date]', params: { date: state.date } })}
+            />
             {!!day.notes && <Muted>{day.notes}</Muted>}
             {day.blocks.map((block) =>
               block.type === 'WEIGHTS' ? (
@@ -150,7 +183,10 @@ function PlanBody({ data, week, onWeek }: { data: PlanOverview; week: number; on
                           </Text>
                           {!!e.alternative && <Text style={styles.alternative}>↺ {e.alternative}</Text>}
                         </View>
-                        <Text style={styles.prescription}>{p ? `${sets}×${p.reps}` : '—'}</Text>
+                        <View style={styles.rightCol}>
+                          <Text style={styles.prescription}>{p ? `${sets}×${p.reps}` : '—'}</Text>
+                          <SmallButton label="Detalle" onPress={() => setDetail(e)} />
+                        </View>
                       </View>
                     );
                   })}
@@ -165,8 +201,10 @@ function PlanBody({ data, week, onWeek }: { data: PlanOverview; week: number; on
               ),
             )}
           </Card>
-        ))}
+          );
+        })}
       </Columns>
+      <ExerciseDetail exercise={detail} onClose={() => setDetail(null)} />
     </>
   );
 }
@@ -210,6 +248,8 @@ const styles = StyleSheet.create({
   exerciseName: { color: colors.text, fontSize: fontSize.md, fontWeight: '700' },
   exerciseMeta: { color: colors.textMuted, fontSize: 14, lineHeight: 20 },
   alternative: { color: colors.focus, fontSize: 13, lineHeight: 19 },
+  rightCol: { alignItems: 'flex-end', gap: 6 },
+  statusBadge: { fontSize: 12, fontWeight: '800', borderWidth: 1, borderRadius: 999, paddingHorizontal: 8, paddingVertical: 3, overflow: 'hidden' },
   prescription: { color: colors.primary, fontSize: fontSize.md, fontWeight: '900', fontVariant: ['tabular-nums'], textAlign: 'right', maxWidth: 130 },
   cardioBlock: { gap: 4, backgroundColor: colors.surfaceRaised, borderRadius: radius.md, padding: spacing.md },
 });

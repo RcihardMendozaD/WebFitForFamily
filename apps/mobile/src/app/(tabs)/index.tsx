@@ -22,6 +22,9 @@ import { useNutrition, useSetSupplementTaken, useWorkout } from '@/features/fitn
 import { CreatePlanCard } from '@/features/fitness/create-plan-card';
 import { BLOCK_EMOJI, describeCardioBlock } from '@/features/fitness/format';
 import { useMeals } from '@/features/program/api';
+import { usePlan, useWorkoutHistory } from '@/features/fitness/api';
+import { mondayFor, STATUS_INFO, weekStates } from '@/features/fitness/week-status';
+import { WeekStrip } from '@/features/fitness/week-strip';
 import { MealList } from '@/features/program/meal-list';
 import { colors, fontSize, radius, spacing } from '@/theme';
 
@@ -31,6 +34,10 @@ export default function TodayScreen() {
   const workout = useWorkout(today);
   const nutrition = useNutrition(today);
   const meals = useMeals();
+  const planOverview = usePlan();
+  const history = useWorkoutHistory();
+  const weekDays = planOverview.data ? weekStates(planOverview.data, mondayFor(planOverview.data), history.data) : null;
+  const todayState = weekDays?.find((d) => d.date === today);
   const toggleSupplement = useSetSupplementTaken(today);
 
   const day = workout.data?.day;
@@ -76,6 +83,15 @@ export default function TodayScreen() {
 
       {plan && (
         <Columns>
+          {weekDays && (
+            <Card
+              caption={todayState ? `Hoy: ${STATUS_INFO[todayState.status].label}` : 'Esta semana'}
+              title={today < planOverview.data!.plan.startDate ? "Tu semana 1" : "Esta semana"}
+              right={<SmallButton label="Ver entreno" onPress={() => router.push('/plan')} />}
+            >
+              <WeekStrip days={weekDays} />
+            </Card>
+          )}
           {planWeek && (
             <Card caption={`Semana ${planWeek.week} de ${plan.weeks}`} title={`${planWeek.phase} · ${day?.mesocycle?.name ?? ''}`} highlight>
               <StatPills

@@ -70,7 +70,7 @@ const mobility: BlockData = {
     'Gato-camello 10, apertura torácica de lado 8 por lado, estiramiento de pectoral en marco de puerta 30 s por lado, flexor de cadera 30 s por lado, sentadilla profunda asistida 30 s, rotación externa con banda 15 por brazo.',
 };
 
-const days: DayData[] = [
+export const days: DayData[] = [
   {
     weekday: 1,
     title: 'Torso A — énfasis pecho',
@@ -215,7 +215,7 @@ const days: DayData[] = [
   },
 ];
 
-const mesocycles = [
+export const mesocycles = [
   { order: 1, name: 'Fase 1', startWeek: 1, endWeek: 4, notes: 'Adaptación (sem. 1–3) y descarga (sem. 4). Reps F1.' },
   { order: 2, name: 'Fase 2', startWeek: 5, endWeek: 8, notes: 'Hipertrofia (sem. 5–7) y descarga (sem. 8). Reps F2.' },
   { order: 3, name: 'Fase 3', startWeek: 9, endWeek: 12, notes: 'Fuerza-hipertrofia (sem. 9–11), descarga y test (sem. 12). Reps F3.' },
@@ -227,7 +227,7 @@ const NUTRITION: Partial<Record<DayType, [kcal: number, p: number, c: number, f:
   REST: [1950, 185, 160, 60],
 };
 
-const planWeeks = [
+export const planWeeks = [
   { week: 1, phase: 'Adaptación', setsLabel: '2', baseSets: 2, boostedCount: 0, rir: '3–4', focus: 'Aprende la técnica; elige pesos fáciles. Agujetas normales.', stepsGoal: 7000, zone2Min: 30 },
   { week: 2, phase: 'Adaptación', setsLabel: '2–3', baseSets: 3, boostedCount: 0, rir: '3', focus: 'Sube peso donde llegaste arriba del rango.', stepsGoal: 7000, zone2Min: 30 },
   { week: 3, phase: 'Adaptación', setsLabel: '3', baseSets: 3, boostedCount: 0, rir: '2', focus: 'Empieza el sábado opcional.', stepsGoal: 8000, zone2Min: 30 },
@@ -248,16 +248,16 @@ const MONDAY_BREAKFAST =
   'Avena 60 g cocida en 200 ml de leche descremada + 30 g de proteína whey + 1 plátano + 2 huevos revueltos';
 const TUESDAY_BREAKFAST = '2 panes integrales + 2 huevos + 3 claras + queso fresco 30 g + papaya 200 g';
 
-type MealsTuple = [desayuno: string, almuerzo: string, merienda: string, cena: string];
+export type MealsTuple = [desayuno: string, almuerzo: string, merienda: string, cena: string];
 
-const MEAL_SLOTS = [
+export const MEAL_SLOTS = [
   { name: 'Desayuno', time: '07:00' },
   { name: 'Almuerzo', time: '13:00' },
   { name: 'Merienda pre-entreno', time: '17:30' },
   { name: 'Cena post-entreno', time: '20:45' },
 ];
 
-const mealDays: { weekday: number; label: string; dayType: DayType; calories: number; proteinG: number; meals: MealsTuple }[] = [
+export const mealDays: { weekday: number; label: string; dayType: DayType; calories: number; proteinG: number; meals: MealsTuple }[] = [
   {
     weekday: 1,
     label: 'Lunes (pesas)',
@@ -353,7 +353,7 @@ const mealDays: { weekday: number; label: string; dayType: DayType; calories: nu
 
 // ---------- Lista de compras (semanal del documento; mensual = 4 semanas) ----------
 
-const shopping: { category: string; name: string; weekly: string; monthly: string; perishable?: boolean }[] = [
+export const shopping: { category: string; name: string; weekly: string; monthly: string; perishable?: boolean }[] = [
   { category: 'Proteínas', name: 'Pechuga de pollo sin piel', weekly: '1,5 kg (crudo)', monthly: '6 kg (crudo)', perishable: true },
   { category: 'Proteínas', name: 'Pescado fresco (bonito, perico, jurel, corvina)', weekly: '1,1 kg', monthly: '4,4 kg', perishable: true },
   { category: 'Proteínas', name: 'Lomo fino o bistec magro', weekly: '450 g', monthly: '1,8 kg', perishable: true },
@@ -783,25 +783,37 @@ export const RMD_GUIDE: GuideSection[] = [
   },
 ];
 
+export interface ProgramSpec {
+  name: string;
+  startDate: string;
+  guide: GuideSection[];
+  nutrition: Partial<Record<DayType, [kcal: number, p: number, c: number, f: number]>>;
+  mealDays: { weekday: number; label: string; dayType: DayType; calories: number; proteinG: number; meals: string[] }[];
+  shopping: { category: string; name: string; weekly: string; monthly: string; perishable?: boolean }[];
+  supplements: { name: string; dose: string; timeOfDay: string; notes: string; isActive: boolean }[];
+  measurement?: { date: string; weightKg: number; bodyFatPct?: number | null; waistCm?: number | null; notes: string };
+}
+
 /**
- * Crea el programa RMD completo para un usuario (plan, menú, compras, guía, suplementos
- * y la medición inicial del documento). Todo en una transacción.
+ * Inserta un programa completo (plan, fases, progresión, rutina, menú, compras, guía,
+ * suplementos y medición inicial) para un usuario. Todo en una transacción.
+ * La rutina (días, ejercicios, progresión) es la misma estructura del plan RMD.
  */
-export async function createRmdProgram(db: PrismaClient, userId: string, startDate = RMD_START_DATE) {
+export async function insertProgram(db: PrismaClient, userId: string, spec: ProgramSpec) {
   return db.$transaction(
     async (tx) => {
       const plan = await tx.plan.create({
         data: {
           userId,
-          name: RMD_PLAN_NAME,
-          startDate: new Date(`${startDate}T00:00:00Z`),
+          name: spec.name,
+          startDate: new Date(`${spec.startDate}T00:00:00Z`),
           weeks: 12,
-          guide: RMD_GUIDE as unknown as object,
+          guide: spec.guide as unknown as object,
           mesocycles: {
             create: mesocycles.map((m) => ({
               ...m,
               nutritionTargets: {
-                create: Object.entries(NUTRITION).map(([dayType, [calories, proteinG, carbsG, fatG]]) => ({
+                create: Object.entries(spec.nutrition).map(([dayType, [calories, proteinG, carbsG, fatG]]) => ({
                   dayType: dayType as DayType,
                   calories,
                   proteinG,
@@ -813,7 +825,7 @@ export async function createRmdProgram(db: PrismaClient, userId: string, startDa
           },
           planWeeks: { create: planWeeks },
           mealDays: {
-            create: mealDays.map((d) => ({
+            create: spec.mealDays.map((d) => ({
               weekday: d.weekday,
               label: d.label,
               dayType: d.dayType,
@@ -830,7 +842,7 @@ export async function createRmdProgram(db: PrismaClient, userId: string, startDa
             })),
           },
           shoppingItems: {
-            create: shopping.map((s, i) => ({
+            create: spec.shopping.map((s, i) => ({
               order: i + 1,
               category: s.category,
               name: s.name,
@@ -879,24 +891,46 @@ export async function createRmdProgram(db: PrismaClient, userId: string, startDa
       }
 
       if ((await tx.supplement.count({ where: { userId } })) === 0) {
-        await tx.supplement.createMany({ data: supplements.map((s) => ({ ...s, userId })) });
+        await tx.supplement.createMany({ data: spec.supplements.map((s) => ({ ...s, userId })) });
       }
 
-      // Medición inicial del documento (29 nov 2026).
-      await tx.bodyMeasurement.upsert({
-        where: { userId_date: { userId, date: new Date('2026-11-29T00:00:00Z') } },
-        update: {},
-        create: {
-          userId,
-          date: new Date('2026-11-29T00:00:00Z'),
-          weightKg: 95.4,
-          bodyFatPct: 31.1,
-          notes: 'Evaluación inicial del plan RMD: 172 cm, IMC 32,2.',
-        },
-      });
+      if (spec.measurement) {
+        const m = spec.measurement;
+        await tx.bodyMeasurement.upsert({
+          where: { userId_date: { userId, date: new Date(`${m.date}T00:00:00Z`) } },
+          update: {},
+          create: {
+            userId,
+            date: new Date(`${m.date}T00:00:00Z`),
+            weightKg: m.weightKg,
+            bodyFatPct: m.bodyFatPct ?? null,
+            waistCm: m.waistCm ?? null,
+            notes: m.notes,
+          },
+        });
+      }
 
       return plan;
     },
     { timeout: 30_000 },
   );
+}
+
+/** Crea el programa RMD de Richard (documento del 29 nov 2026). */
+export function createRmdProgram(db: PrismaClient, userId: string, startDate = RMD_START_DATE) {
+  return insertProgram(db, userId, {
+    name: RMD_PLAN_NAME,
+    startDate,
+    guide: RMD_GUIDE,
+    nutrition: NUTRITION,
+    mealDays,
+    shopping,
+    supplements,
+    measurement: {
+      date: '2026-11-29',
+      weightKg: 95.4,
+      bodyFatPct: 31.1,
+      notes: 'Evaluación inicial del plan RMD: 172 cm, IMC 32,2.',
+    },
+  });
 }
