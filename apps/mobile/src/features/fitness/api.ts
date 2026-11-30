@@ -9,6 +9,7 @@ import type {
   FoodEntryView,
   MeasurementInput,
   NutritionDayView,
+  OnboardingInput,
   PlanOverview,
   ProgressView,
   SetLogView,
@@ -89,6 +90,23 @@ export const useSupplements = () => useQuery({ queryKey: queryKeys.supplements, 
 export const useProgress = () => useQuery({ queryKey: queryKeys.progress, queryFn: api.progress });
 
 // ---------- Cambios ----------
+
+/** Crea el plan personalizado con los datos del perfil y recarga todo. */
+export function useCreatePersonalPlan() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: OnboardingInput) =>
+      apiRequest<PlanOverview>('/api/v1/plan/personalized', { method: 'POST', body, auth: true }),
+    onSuccess: (plan) => {
+      qc.setQueryData(queryKeys.plan, plan);
+      void qc.invalidateQueries({ queryKey: ['workout'] });
+      void qc.invalidateQueries({ queryKey: ['nutrition'] });
+      void qc.invalidateQueries({ queryKey: queryKeys.supplements });
+      void qc.invalidateQueries({ queryKey: queryKeys.progress });
+      void qc.invalidateQueries({ queryKey: ['program'] });
+    },
+  });
+}
 
 /** Crea el plan de 12 semanas y recarga todo lo que depende de él. */
 export function useCreatePlan() {

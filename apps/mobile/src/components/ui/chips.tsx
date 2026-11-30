@@ -33,6 +33,40 @@ export function Chips<T extends string | number>({ options, value, onChange, tes
   );
 }
 
+/** Selector de varias opciones (se marcan y desmarcan). */
+export function MultiChips<T extends string>({
+  options,
+  values,
+  onChange,
+}: {
+  options: Option<T>[];
+  values: T[];
+  onChange: (values: T[]) => void;
+}) {
+  return (
+    <View style={styles.row} accessibilityRole="list">
+      {options.map((option) => {
+        const selected = values.includes(option.value);
+        return (
+          <Pressable
+            key={option.value}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: selected }}
+            accessibilityLabel={option.label}
+            onPress={() => onChange(selected ? values.filter((v) => v !== option.value) : [...values, option.value])}
+            style={({ pressed }) => [styles.chip, selected && styles.selected, pressed && styles.pressed]}
+          >
+            <Text style={[styles.label, selected && styles.labelSelected]}>
+              {selected ? '✓ ' : ''}
+              {option.label}
+            </Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
 /** Botón pequeño de texto (acciones secundarias dentro de tarjetas). */
 export function SmallButton({
   label,

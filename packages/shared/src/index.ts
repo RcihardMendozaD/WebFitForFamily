@@ -7,3 +7,5 @@ export * from './plan';
 export * from './tracking';
 export * from './dates';
 export * from './program';
+export * from './onboarding';
+export * from './exercise-guide';
